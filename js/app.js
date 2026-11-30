@@ -787,6 +787,9 @@
     var country = document.getElementById('mm-ct-country').value.trim(); if (country) p.country = country.toUpperCase();
     p.type = document.getElementById('mm-ct-type').value || 'lead';
     if (selectedTags.length) p.tags = selectedTags.slice();
+    // Saved with its owner, so the contact shows in Conversations filtered
+    // to Maximus Construction NJ straight away.
+    p.assignedTo = api.CONTACT_OWNER_ID;
 
     btn.textContent = 'Saving...'; btn.disabled = true;
     api.createContact(p).then(function (created) {

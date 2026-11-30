@@ -205,6 +205,17 @@ window.MM = window.MM || {};
           window.MM.drive.createForJob(opp, picked);
         }
 
+        // A customer with no owner is given one, so they show in
+        // Conversations filtered to Maximus Construction NJ. Read first:
+        // a customer someone already owns is never reassigned. In the
+        // background, and silent on failure -- the job exists either way.
+        var cid = picked.id;
+        api.getContact(cid).then(function (c) {
+          if (c && !c.assignedTo) {
+            return api.updateContact(cid, { assignedTo: api.CONTACT_OWNER_ID });
+          }
+        }).catch(function () { });
+
         close();
         btn.disabled = false; btn.textContent = 'Create job';
         var done = afterThis || onCreated;

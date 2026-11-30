@@ -7,6 +7,12 @@ window.MM = window.MM || {};
 (function () {
   var LOC = 'Ga7nrS4d8EFtep9LkHS3';
 
+  // Who a contact added from the app belongs to: the GoHighLevel user
+  // "Maximus Construction NJ". Conversations are filtered by owner, so a
+  // contact saved without one never showed up there. Outreach imports do not
+  // come through the app and stay unassigned until they reply.
+  var CONTACT_OWNER_ID = 'tavkUPabAoEyE6dwpOY1';
+
   // A job's property address, split the way an address form splits one. The
   // street keeps the original field -- every existing job already has its
   // address there, and moving it would mean rewriting live data for no gain.
@@ -622,6 +628,7 @@ window.MM = window.MM || {};
 
   window.MM.api = {
     LOC: LOC, ADDR_FIELD_ID: ADDR_FIELD_ID, ADDR_FIELD_IDS: ADDR_FIELD_IDS,
+    CONTACT_OWNER_ID: CONTACT_OWNER_ID,
     jobAddressParts: jobAddressParts, jobAddressLine: jobAddressLine,
     jobStreet: jobStreet, setJobAddress: setJobAddress, A: A, PHOTO: PHOTO, VIDEO: VIDEO,
     SALES_PIPELINE_ID: SALES_PIPELINE_ID, STATUS_FIELD_IDS: STATUS_FIELD_IDS,
