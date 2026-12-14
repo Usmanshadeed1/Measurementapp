@@ -455,10 +455,30 @@ window.MM = window.MM || {};
     });
   }
 
+  // A room size, fixture, wall or window saved or deleted on this screen
+  // changes what the estimate should say. Rather than each of those parts
+  // telling the estimate, it watches the room screen for their Save and
+  // Delete buttons and reads the measurements again once the save has had
+  // time to land -- so none of that code had to change. Two reads, because a
+  // save on a slow connection can take longer than the first.
+  var followTimers = [];
+  function followSaves() {
+    var screen = document.getElementById('screen-room');
+    if (!screen || screen.dataset.estimateFollow) return;
+    screen.dataset.estimateFollow = '1';
+    screen.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.f-save, .f-del, .mm-rs-save, .mm-rs-del');
+      if (!b || (el() && el().contains(b))) return;
+      followTimers.forEach(clearTimeout);
+      followTimers = [1500, 4000].map(function (ms) { return setTimeout(remeasure, ms); });
+    });
+  }
+
   // Given the room already in hand: the estimate rides on the record, so
   // there is nothing to fetch.
   function showForRoom(r) {
     if (!el()) return;
+    followSaves();
     setDirty(false);
     room = r;
     measured = {};
