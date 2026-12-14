@@ -10,11 +10,14 @@
 // One estimate per ROOM, stored on the room record in one multi-line field,
 // one line per item, so it is legible in GoHighLevel without this app:
 //
-//   estimate   appliance_hookups|Appliance hookups|1|flat|600
-//              custom|Tile repair|2|each|85
+//   estimate   appliance_hookups|Appliance hookups|1|flat|600|
+//              painting|Painting|180|sq ft|5|auto
+//              custom|Tile repair|2|each|85|
 //
-// Nothing else on the room is read or written here. Filling quantities from
-// the measurements comes later, as its own step.
+// The last column says whether a quantity follows the measurements ("auto")
+// or was set by hand (empty). See "Quantities from the measurements" below.
+//
+// Nothing else on the room is written here. The measurements are only READ.
 window.MM = window.MM || {};
 
 (function () {
@@ -52,6 +55,19 @@ window.MM = window.MM || {};
   ];
 
   var CUSTOM = 'custom';
+
+  // Lines whose quantity the measurements can supply, and the Lighting type
+  // each lighting line counts. Painting and casing are worked out below.
+  var LIGHT_TYPES = {
+    recessed: 'light_recessed',
+    pendant: 'light_pendant',
+    under_cabinet: 'light_undercab',
+    overhead: 'light_overhead',
+    range_hood: 'range_hood',
+    exhaust_fan: 'exhaust_fan',
+  };
+  var MEASURED = { painting: true, casing: true };
+  Object.keys(LIGHT_TYPES).forEach(function (t) { MEASURED[LIGHT_TYPES[t]] = true; });
 
   // ---- Numbers and money ---------------------------------------------------
 
@@ -95,6 +111,7 @@ window.MM = window.MM || {};
         qty: (p[2] || '').trim(),
         unit: (p[3] || '').trim(),
         price: (p[4] || '').trim(),
+        auto: (p[5] || '').trim() === 'auto',
       });
     });
     return out;
@@ -102,7 +119,8 @@ window.MM = window.MM || {};
 
   function serialise(lines) {
     return lines.map(function (l) {
-      return [l.key, clean(l.label), num(l.qty), clean(l.unit), num(l.price)].join(SEP);
+      return [l.key, clean(l.label), num(l.qty), clean(l.unit), num(l.price),
+              l.auto ? 'auto' : ''].join(SEP);
     }).join('\n');
   }
 
@@ -121,6 +139,7 @@ window.MM = window.MM || {};
         key: d.key, label: d.label, unit: d.unit,
         qty: s ? s.qty : String(d.qty),
         price: s ? s.price : String(d.price),
+        auto: s ? s.auto : !!MEASURED[d.key],
       };
     });
     saved.forEach(function (l) {
@@ -133,6 +152,9 @@ window.MM = window.MM || {};
 
   var room = null;
   var lines = [];
+  // What the measurements say, by line key, once read. Empty until then, and
+  // for any part that could not be read.
+  var measured = {};
 
   // Unsaved changes. The panel redraws its own buttons, so the one registered
   // with the room's floating Save is swapped for the new one on every redraw;
@@ -157,12 +179,25 @@ window.MM = window.MM || {};
       'aria-label="' + U.esc(label) + '" value="' + U.esc(v) + '">';
   }
 
+  // "From measurements: 180" while the line follows them; once a quantity
+  // is typed by hand, the measured number is shown with a way back to it.
+  function measNote(l, i) {
+    var m = measured[l.key];
+    if (m === undefined) return '';
+    if (l.auto) return 'From measurements: ' + U.esc(String(m));
+    return 'Measured: ' + U.esc(String(m)) +
+      (num(l.qty) !== m
+        ? ' · <button type="button" class="mm-es-use" data-use="' + i + '">Use measured</button>'
+        : '');
+  }
+
   function row(l, i) {
     var own = l.key === CUSTOM;
     var name = own
       ? '<input class="mm-input mm-es-name" data-i="' + i + '" data-k="label" ' +
           'placeholder="Item name" aria-label="Item name" value="' + U.esc(l.label) + '">'
-      : '<span class="mm-es-label">' + U.esc(l.label) + '</span>';
+      : '<span class="mm-es-label">' + U.esc(l.label) + '</span>' +
+        (MEASURED[l.key] ? '<span class="mm-es-meas" data-meas="' + i + '">' + measNote(l, i) + '</span>' : '');
     var unit = own
       ? '<input class="mm-input mm-es-unitin" data-i="' + i + '" data-k="unit" ' +
           'placeholder="unit" aria-label="Unit" value="' + U.esc(l.unit) + '">'
@@ -232,7 +267,13 @@ window.MM = window.MM || {};
       inp.addEventListener('input', function () {
         var l = lines[+inp.getAttribute('data-i')];
         if (!l) return;
-        l[inp.getAttribute('data-k')] = inp.value;
+        var k = inp.getAttribute('data-k');
+        l[k] = inp.value;
+        if (k === 'qty' && l.auto) {
+          l.auto = false;
+          var note = box.querySelector('[data-meas="' + inp.getAttribute('data-i') + '"]');
+          if (note) note.innerHTML = measNote(l, +inp.getAttribute('data-i'));
+        }
         refreshTotals(box);
         // Picked up by the floating Save on the room screen as well.
         if (!dirty) setDirty(true);
@@ -255,7 +296,105 @@ window.MM = window.MM || {};
       if (names.length) names[names.length - 1].focus();
     });
 
+    box.querySelectorAll('[data-use]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var l = lines[+b.getAttribute('data-use')];
+        if (!l || measured[l.key] === undefined) return;
+        l.auto = true;
+        l.qty = String(measured[l.key]);
+        dirty = true;
+        render();
+      });
+    });
+
     saveBtn.addEventListener('click', save);
+  }
+
+  // ---- Quantities from the measurements ------------------------------------
+  //
+  // Read only. Painting is the Room Size total, already on the room. Lighting
+  // counts each fixture type's quantity. Casing counts the windows and doors
+  // on this room's walls -- not plain "Opening" entries, which have no door
+  // or window to case.
+  //
+  // Each part is read on its own: one that fails leaves only its own lines
+  // without a measurement, and the estimate still works by hand.
+
+  function readMeasurements(r) {
+    var out = {};
+    var RS = window.MM.roomsize;
+    if (RS) {
+      var area = RS._totalArea(RS._parseRows(U.pv(r, RS.F_SECTIONS), ['w', 'l']));
+      out.painting = Math.round(area * 10) / 10;
+    }
+
+    var lights = api.rels(r.id, api.A.lR)
+      .then(function (ids) {
+        return Promise.all(ids.map(function (id) {
+          return api.getRec('custom_objects.lighting_fixture', id);
+        }));
+      })
+      .then(function (recs) {
+        Object.keys(LIGHT_TYPES).forEach(function (t) { out[LIGHT_TYPES[t]] = 0; });
+        recs.filter(Boolean).forEach(function (f) {
+          var key = LIGHT_TYPES[U.pv(f, 'type')];
+          // A fixture saved without a quantity is still one fixture.
+          if (key) out[key] += num(U.pv(f, 'quantity')) || 1;
+        });
+      })
+      .catch(function () { });
+
+    var openings = api.rels(r.id, api.A.wR)
+      .then(function (wallIds) {
+        return Promise.all(wallIds.map(function (w) { return api.rels(w, api.A.oW); }));
+      })
+      .then(function (lists) {
+        var ids = [].concat.apply([], lists);
+        return Promise.all(ids.map(function (id) {
+          return api.getRec('custom_objects.wall_opening', id);
+        }));
+      })
+      .then(function (recs) {
+        out.casing = recs.filter(function (o) {
+          var t = U.pv(o, 'type');
+          return t === 'window' || t === 'door';
+        }).length;
+      })
+      .catch(function () { });
+
+    return Promise.all([lights, openings]).then(function () { return out; });
+  }
+
+  // Lines still following the measurements take the measured number. A
+  // number that differs from what was saved is a change to save, so the
+  // Save button shows it.
+  function applyMeasured(m) {
+    measured = m;
+    var changed = false;
+    lines.forEach(function (l) {
+      if (!l.auto || m[l.key] === undefined) return;
+      var v = String(m[l.key]);
+      if (num(l.qty) !== m[l.key]) changed = true;
+      l.qty = v;
+    });
+    if (changed) dirty = true;
+
+    // Someone already typing keeps their cursor: the numbers are put in place
+    // instead of redrawing the panel under them.
+    var box = el();
+    if (box && box.contains(document.activeElement)) {
+      lines.forEach(function (l, i) {
+        var note = box.querySelector('[data-meas="' + i + '"]');
+        if (note) note.innerHTML = measNote(l, i);
+        if (!l.auto) return;
+        var q = box.querySelector('[data-i="' + i + '"][data-k="qty"]');
+        if (q && q !== document.activeElement) q.value = l.qty;
+      });
+      refreshTotals(box);
+      if (dirty) setDirty(true);
+      return;
+    }
+    render();
   }
 
   function save() {
@@ -302,14 +441,21 @@ window.MM = window.MM || {};
     if (!el()) return;
     setDirty(false);
     room = r;
+    measured = {};
     lines = linesFor(r);
     render();
+    readMeasurements(r).then(function (m) {
+      // Another room may have been opened while these were being read.
+      if (room !== r) return;
+      applyMeasured(m);
+    });
   }
 
   window.MM.estimate = {
     showForRoom: showForRoom,
     // For the job total, which reads every room's estimate.
     linesFor: linesFor,
+    _readMeasurements: readMeasurements,
     total: total,
     money: money,
   };
