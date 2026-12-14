@@ -436,6 +436,7 @@ window.MM = window.MM || {};
         lines = linesFor(room);
         setDirty(false);
         render();
+        if (jobRooms) renderSummary();
         U.fbk(el().querySelector('.mm-es-save'), 'Save Estimate');
       })
       .catch(function (e) {
@@ -487,7 +488,82 @@ window.MM = window.MM || {};
     remeasure();
   }
 
+  // ---- The job's total -----------------------------------------------------
+  //
+  // On the job's Overview: each room's estimate and the total for the job.
+  // Read only. It is given the rooms the job screen has already loaded, so it
+  // asks GoHighLevel for nothing.
+  //
+  // Only a SAVED estimate counts. A room nobody has priced would otherwise
+  // add the default flat fees -- $2,300 -- for work never quoted.
+
+  var jobRooms = null;     // null while the rooms are loading
+  var openRoom = null;
+
+  function summaryEl() { return document.getElementById('mm-job-estimate'); }
+
+  function hasEstimate(r) { return !!String(U.pv(r, F_ESTIMATE)).trim(); }
+
+  function renderSummary() {
+    var box = summaryEl();
+    if (!box) return;
+
+    var head = function (badge) {
+      return '<div class="mm-steps-head">' +
+        '<span class="mm-steps-title">Estimate</span>' +
+        (badge ? '<span class="mm-steps-badge mm-steps-badge-done">' + badge + '</span>' : '') +
+      '</div>';
+    };
+
+    if (jobRooms === null) {
+      box.innerHTML = head('') + '<div class="mm-empty">Loading...</div>';
+    } else if (!jobRooms.length) {
+      box.innerHTML = head('') +
+        '<p class="mm-task-empty">No rooms yet. Add rooms in the Measure tab to price them.</p>';
+    } else {
+      var jobTotal = 0;
+      var rows = jobRooms.map(function (r, i) {
+        var priced = hasEstimate(r);
+        var t = priced ? total(linesFor(r)) : 0;
+        jobTotal += t;
+        return '<button type="button" class="mm-es-sumrow" data-room="' + i + '">' +
+          '<span class="mm-es-sumname">' + U.esc(U.pv(r, 'name') || 'Room') + '</span>' +
+          (priced
+            ? '<span class="mm-es-summoney">' + money(t) + '</span>'
+            : '<span class="mm-es-sumnone">No estimate yet</span>') +
+          '<span class="mm-jcard-arrow" aria-hidden="true">&#8250;</span>' +
+        '</button>';
+      }).join('');
+
+      box.innerHTML = head(jobTotal ? money(jobTotal) : '') +
+        '<div class="mm-es-sum">' + rows + '</div>' +
+        '<div class="mm-rs-total mm-es-jobtotal">' +
+          '<span>Job total</span>' +
+          '<strong class="mm-rs-totalval">' + money(jobTotal) + '</strong>' +
+        '</div>';
+
+      box.querySelectorAll('[data-room]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var r = jobRooms[+b.getAttribute('data-room')];
+          if (r && openRoom) openRoom(r);
+        });
+      });
+    }
+
+    // The markup was just replaced, which drops the accordion wiring with it.
+    if (window.MM.wireJobPanels) window.MM.wireJobPanels();
+  }
+
+  // Called by the job screen: with null while its rooms load, then with the
+  // rooms. `open` takes the person to a room.
+  function showJobSummary(rooms, open) {
+    jobRooms = rooms;
+    if (open) openRoom = open;
+    renderSummary();
+  }
+
   window.MM.estimate = {
+    showJobSummary: showJobSummary,
     showForRoom: showForRoom,
     // For the job total, which reads every room's estimate.
     linesFor: linesFor,

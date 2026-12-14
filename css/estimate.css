@@ -50,6 +50,21 @@
 
 .mm-es-add{margin-bottom:12px;min-height:44px}
 
+/* ---- The job's total, on the Overview ----------------------------------- */
+
+/* One row per room: its name, what its estimate comes to, and a way into it. */
+.mm-es-sum{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.mm-es-sumrow{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;
+  padding:10px 14px;text-align:left;font-family:inherit;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);
+  border-left:3px solid var(--accent);border-radius:10px;color:var(--text)}
+.mm-es-sumrow:hover{border-color:var(--accent)}
+.mm-es-sumrow:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mm-es-sumname{flex:1 1 auto;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.mm-es-summoney{font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.mm-es-sumnone{font-size:0.85em;color:var(--text2)}
+.mm-es-jobtotal{margin-bottom:0}
+
 /* ---- Phone --------------------------------------------------------------- */
 
 @media (max-width: 720px){

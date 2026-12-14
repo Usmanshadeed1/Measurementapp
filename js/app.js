@@ -462,9 +462,13 @@
   // ===== ROOMS =====
   function loadRooms() {
     var el = document.getElementById('mm-rooms-list'); el.innerHTML = '<div class="mm-empty">Loading...</div>';
+    // The Overview's estimate total is built from these same rooms.
+    var EST = window.MM.estimate;
+    if (EST) EST.showJobSummary(null, pickRoom);
     api.rels(job.id, api.A.rO).then(function (ids) {
-      if (!ids.length) { el.innerHTML = '<div class="mm-empty">No rooms yet.</div>'; return; }
+      if (!ids.length) { el.innerHTML = '<div class="mm-empty">No rooms yet.</div>'; if (EST) EST.showJobSummary([]); return; }
       return Promise.all(ids.map(function (id) { return api.getRec('custom_objects.room', id); })).then(function (rs) {
+        if (EST) EST.showJobSummary(rs.filter(Boolean));
         el.innerHTML = '';
         rs.filter(Boolean).forEach(function (r) {
           var item = document.createElement('div'); item.className = 'mm-acc';
