@@ -543,6 +543,7 @@
 
     renderRoomNotes(r);
     window.MM.roomsize.showForRoom(r);
+    if (window.MM.estimate) window.MM.estimate.showForRoom(r);
     loadWalls(); loadIslands(); loadLights(); loadRoomMedia();
   }
 

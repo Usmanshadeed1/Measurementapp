@@ -1,0 +1,59 @@
+/* ==========================================================================
+   A room's estimate: one line per item, quantity times price.
+
+   Shares the panel, total and button styles with Room Size (roomsize.css).
+   Only the line layout is its own: the item name, then quantity × price and
+   what that line comes to, with the numbers lined up down the list so a
+   column of prices can be read at a glance.
+   ========================================================================== */
+
+.mm-es-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+
+.mm-es-row{display:flex;align-items:center;gap:12px;padding:8px 10px;
+  border:1px solid var(--border);border-radius:10px;background:var(--card2);
+  border-left:3px solid var(--accent);min-width:0}
+/* His own lines, marked apart from the standard list. */
+.mm-es-row.is-own{border-left-color:var(--success)}
+
+.mm-es-namecell{flex:1 1 220px;min-width:0}
+.mm-es-label{font-weight:700;font-size:0.92em;line-height:1.3;overflow-wrap:anywhere}
+.mm-es-name{width:100%;margin-bottom:0;min-height:44px}
+
+.mm-es-calc{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+
+.mm-es-in{margin-bottom:0;min-height:44px;width:100%;text-align:right}
+.mm-es-qty{display:block;width:84px}
+.mm-es-unit{width:62px;font-size:0.78em;color:var(--text2);white-space:nowrap}
+.mm-es-unitin{width:70px;margin-bottom:0;min-height:44px;font-size:0.88em}
+.mm-es-x{color:var(--text2);font-size:0.9em}
+
+/* The dollar sign sits inside the price box, so it is printed once and the
+   number keeps its room. */
+.mm-es-price{position:relative;display:block;width:110px}
+.mm-es-price .mm-es-in{padding-left:24px}
+.mm-es-dollar{position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  color:var(--text2);font-size:0.9em;pointer-events:none}
+
+.mm-es-line{width:96px;text-align:right;font-weight:700;color:var(--accent);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Standard lines cannot be removed; this keeps their numbers in the same
+   column as the lines that can. */
+.mm-es-delgap{width:44px;flex:0 0 auto}
+
+.mm-es-add{margin-bottom:12px;min-height:44px}
+
+/* ---- Phone --------------------------------------------------------------- */
+
+@media (max-width: 720px){
+  /* Name on its own line, the numbers under it: side by side, a phone has
+     room for neither. */
+  .mm-es-row{flex-direction:column;align-items:stretch;gap:8px}
+  .mm-es-namecell{flex:0 0 auto}
+  .mm-es-calc{gap:6px}
+  .mm-es-qty{width:auto;flex:1 1 0;min-width:0}
+  .mm-es-price{width:auto;flex:1.3 1 0;min-width:0}
+  .mm-es-unit{width:auto}
+  .mm-es-line{width:auto;min-width:70px}
+  .mm-es-delgap{display:none}
+}
