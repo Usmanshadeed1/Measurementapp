@@ -263,6 +263,16 @@ window.MM = window.MM || {};
   function bind(box) {
     var saveBtn = box.querySelector('.mm-es-save');
 
+    // Opening the panel reads the measurements again. Room Size, Lighting and
+    // the walls are edited on this same screen, and an estimate that only
+    // looked when the room was first opened showed yesterday's numbers.
+    // Runs after the accordion has toggled, so it sees the new state.
+    box.querySelector('.mm-steps-head').addEventListener('click', function () {
+      setTimeout(function () {
+        if (box.classList.contains('is-open')) remeasure();
+      }, 0);
+    });
+
     box.querySelectorAll('[data-k]').forEach(function (inp) {
       inp.addEventListener('input', function () {
         var l = lines[+inp.getAttribute('data-i')];
@@ -435,6 +445,16 @@ window.MM = window.MM || {};
       });
   }
 
+  function remeasure() {
+    var r = room;
+    if (!r) return;
+    readMeasurements(r).then(function (m) {
+      // Another room may have been opened while these were being read.
+      if (room !== r) return;
+      applyMeasured(m);
+    });
+  }
+
   // Given the room already in hand: the estimate rides on the record, so
   // there is nothing to fetch.
   function showForRoom(r) {
@@ -444,11 +464,7 @@ window.MM = window.MM || {};
     measured = {};
     lines = linesFor(r);
     render();
-    readMeasurements(r).then(function (m) {
-      // Another room may have been opened while these were being read.
-      if (room !== r) return;
-      applyMeasured(m);
-    });
+    remeasure();
   }
 
   window.MM.estimate = {
