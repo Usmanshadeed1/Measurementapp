@@ -64,6 +64,10 @@
 .mm-es-summoney{font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
 .mm-es-sumnone{font-size:0.85em;color:var(--text2)}
 .mm-es-jobtotal{margin-bottom:0}
+/* An open Overview panel shows its children as plain blocks, which would
+   undo the two layouts above; this file loads after that rule, so it wins. */
+.mm-steps-card.is-open > .mm-es-sum{display:flex}
+.mm-steps-card.is-open > .mm-es-jobtotal{display:flex}
 
 /* ---- Phone --------------------------------------------------------------- */
 
