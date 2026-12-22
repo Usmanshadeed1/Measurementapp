@@ -152,6 +152,24 @@ window.MM = window.MM || {};
       email: v('mm-je-email'),
     };
 
+    // A customer with no address of their own takes this job's address too,
+    // as the client asked: entering it on the job and then again on the
+    // customer was the same thing typed twice. Only ever into EMPTY fields --
+    // a customer who already has an address keeps it, because a second job
+    // is usually at a different property, and their home address must not be
+    // overwritten by it. Rides in the same contact write as the name.
+    //
+    // Only when the customer's full record was read: if that read failed, the
+    // form falls back to the short contact riding on the job, which carries no
+    // address at all -- and an address that is merely unknown must not be
+    // treated as empty. The full record is the one with a locationId.
+    if (contact.locationId && parts.street && !String(contact.address1 || '').trim()) {
+      fields.address1 = parts.street;
+      if (parts.city && !String(contact.city || '').trim()) fields.city = parts.city;
+      if (parts.state && !String(contact.state || '').trim()) fields.state = parts.state;
+      if (parts.postal && !String(contact.postalCode || '').trim()) fields.postalCode = parts.postal;
+    }
+
     var jobId = job.id;
     var contactId = contact.id;
     var was = api.jobAddressParts(job);
