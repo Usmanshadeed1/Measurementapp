@@ -142,31 +142,56 @@
 .mm-staff-none{color:var(--danger-text);font-weight:700}
 .mm-jcard-arrow{color:var(--text2);font-size:1.3em;flex:0 0 auto;line-height:1}
 
-/* The measurement visit and the stage, on the card: between the job and the
-   pencil on a wide screen, on their own line underneath on a phone. Both are
-   buttons that open the same editors the job screen uses. */
-.mm-jcard-meta{display:flex;flex-direction:column;justify-content:center;
-  align-items:stretch;gap:6px;flex:0 0 auto;padding:8px 12px;
-  border-left:1px solid var(--border)}
-.mm-jcard-appt,.mm-jcard-stage{font-family:inherit;font-size:0.82em;font-weight:700;
-  min-height:36px;padding:6px 12px;border-radius:999px;cursor:pointer;
-  white-space:nowrap;text-align:left}
-.mm-jcard-appt{background:var(--card2);color:var(--text);border:1px solid var(--border)}
-/* No visit booked yet: an invitation rather than a date. */
-.mm-jcard-appt.is-empty{color:var(--accent);border-style:dashed;
-  border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
-.mm-jcard-stage{color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 12%,transparent);
-  border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
-.mm-jcard-appt:hover,.mm-jcard-stage:hover{border-color:var(--accent)}
-.mm-jcard-appt:focus-visible,.mm-jcard-stage:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* The measurement visit and the stage, on the card.
+
+   Desktop: one line. The job on the left, the two controls side by side on
+   the right before the pencil, and no arrow -- the left side still opens the
+   job, and an arrow in the middle of the row pointed at the controls.
+   Phone: the job and pencil on top, the two controls side by side beneath.
+
+   Both are quiet until touched: a booked date reads as plain information, an
+   unbooked one as the one thing to do. */
+.mm-jcard.has-meta .mm-jcard-arrow{display:none}
+
+.mm-jcard-meta{display:flex;align-items:center;gap:8px;flex:0 0 auto;
+  padding:10px 12px 10px 4px}
+
+.mm-jchip{display:inline-flex;align-items:center;gap:8px;height:38px;
+  padding:0 12px;border-radius:9px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-family:inherit;
+  font-size:0.86em;font-weight:600;cursor:pointer;white-space:nowrap;
+  min-width:0;transition:border-color .12s,background .12s}
+.mm-jchip:hover{border-color:var(--accent)}
+.mm-jchip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mm-jchip-text{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Steady widths, so the controls line up in two columns down the list
+   whatever each one says. */
+.mm-jchip-appt{min-width:200px}
+.mm-jchip-icon{width:16px;height:16px;flex:0 0 auto;color:var(--text2)}
+.mm-jchip-caret{width:14px;height:14px;flex:0 0 auto;color:var(--text2)}
+
+/* No visit booked: an action, in the accent, with no fill to compete with
+   the booked ones around it. */
+.mm-jchip-appt.is-empty{background:transparent;color:var(--accent);
+  border-style:dashed;border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+.mm-jchip-appt.is-empty .mm-jchip-icon{color:var(--accent)}
+
+/* The stage carries a dot in the accent, so it reads as a status. */
+.mm-jchip-stage{min-width:150px;justify-content:space-between}
+.mm-jchip-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;
+  background:var(--accent)}
+.mm-jchip-stage .mm-jchip-text{flex:1 1 auto;text-align:left}
+.mm-jcard.is-closed .mm-jchip-dot{background:var(--success)}
+
+@media (prefers-reduced-motion: reduce){ .mm-jchip{transition:none} }
 
 @media (max-width: 620px){
   .mm-jcard{flex-wrap:wrap}
   .mm-jcard-open{flex:1 1 0}
-  .mm-jcard-meta{order:3;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;
-    padding:0 14px 12px;border-left:none}
-  .mm-jcard-appt,.mm-jcard-stage{flex:1 1 auto;min-height:44px;text-align:center}
+  .mm-jcard-meta{order:3;flex:1 1 100%;gap:8px;padding:0 12px 12px}
+  .mm-jchip{flex:1 1 0;justify-content:center;height:44px;padding:0 10px}
+  .mm-jchip-appt,.mm-jchip-stage{min-width:0}
+  .mm-jchip-stage .mm-jchip-text{flex:0 1 auto}
 }
 
 /* Next step and flags — colour means "how soon", nothing else. */

@@ -168,7 +168,9 @@ window.MM = window.MM || {};
 
     var name = customerName(o);
 
-    return '<div class="mm-jcard' + (isClosed(o) ? ' is-closed' : '') + '">' +
+    var withMeta = window.MM.jobedit.canEdit();
+    return '<div class="mm-jcard' + (isClosed(o) ? ' is-closed' : '') +
+        (withMeta ? ' has-meta' : '') + '">' +
       '<button type="button" class="mm-jcard-open" data-job="' + U.esc(o.id) + '">' +
         '<span class="mm-jcard-main">' +
           '<span class="mm-jcard-name">' + U.esc(name) + '</span>' +
@@ -179,7 +181,7 @@ window.MM = window.MM || {};
         '</span>' +
         '<span class="mm-jcard-arrow" aria-hidden="true">&#8250;</span>' +
       '</button>' +
-      (window.MM.jobedit.canEdit() ? cardMeta(o, name) : '') +
+      (withMeta ? cardMeta(o, name) : '') +
       // Correcting a name or address without opening the job first. Admin
       // only, matching the pencil on the job screen.
       (window.MM.jobedit.canEdit()
@@ -193,20 +195,33 @@ window.MM = window.MM || {};
   // from the dashboard without opening the job. Admin only, like the pencil.
   // Each opens what the job screen already uses: the same appointment save,
   // and the same stage picker.
+  // Drawn rather than an emoji, so they take the text colour and sit on the
+  // line at the same weight as the words beside them.
+  var CAL_ICON = '<svg class="mm-jchip-icon" viewBox="0 0 24 24" aria-hidden="true" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="5" width="18" height="16" rx="2"></rect>' +
+    '<line x1="3" y1="10" x2="21" y2="10"></line>' +
+    '<line x1="8" y1="3" x2="8" y2="7"></line><line x1="16" y1="3" x2="16" y2="7"></line></svg>';
+  var CARET_ICON = '<svg class="mm-jchip-caret" viewBox="0 0 24 24" aria-hidden="true" ' +
+    'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<polyline points="6 9 12 15 18 9"></polyline></svg>';
+
   function cardMeta(o, name) {
     var w = api.apptDateTime(o);
     var fmt = window.MM.jobsteps.fmtTime;
-    var when = w.date ? fmtDay(w.date) + (w.time ? ' \u00b7 ' + fmt(w.time) : '') : 'Set measurement';
+    var when = w.date ? fmtDay(w.date) + (w.time ? ', ' + fmt(w.time) : '') : 'Book measurement';
     var stage = stageNames[o.pipelineStageId] || 'No stage';
     return '<div class="mm-jcard-meta">' +
-      '<button type="button" class="mm-jcard-appt' + (w.date ? '' : ' is-empty') + '" ' +
+      '<button type="button" class="mm-jchip mm-jchip-appt' + (w.date ? '' : ' is-empty') + '" ' +
           'data-appt="' + U.esc(o.id) + '" ' +
           'aria-label="Measurement for ' + U.esc(name) + ': ' + U.esc(when) + '">' +
-        '<span aria-hidden="true">&#128197;</span> ' + U.esc(when) +
+        CAL_ICON + '<span class="mm-jchip-text">' + U.esc(when) + '</span>' +
       '</button>' +
-      '<button type="button" class="mm-jcard-stage" data-stagejob="' + U.esc(o.id) + '" ' +
+      '<button type="button" class="mm-jchip mm-jchip-stage" data-stagejob="' + U.esc(o.id) + '" ' +
           'aria-label="Stage for ' + U.esc(name) + ': ' + U.esc(stage) + '. Change">' +
-        U.esc(stage) + ' <span aria-hidden="true">&#9662;</span>' +
+        '<span class="mm-jchip-dot" aria-hidden="true"></span>' +
+        '<span class="mm-jchip-text">' + U.esc(stage) + '</span>' +
+        CARET_ICON +
       '</button>' +
     '</div>';
   }
