@@ -109,6 +109,16 @@ window.MM = window.MM || {};
     editingContact = c;
     var f = document.getElementById('mm-ce-form');
     f.innerHTML =
+      // The same paste box as Add Contact and a job's edit form: a lead
+      // message fills the form, and only what it contains is changed.
+      // Here the address is the customer's own. Nothing is saved until Save.
+      '<div class="mm-lead-paste">' +
+        '<label class="mm-label" for="mm-ce-lead-text">Paste a lead message</label>' +
+        '<textarea class="mm-input mm-lead-text" id="mm-ce-lead-text" rows="4" ' +
+          'placeholder="Paste the whole message here, then press Fill in the form."></textarea>' +
+        '<button type="button" class="mm-btn-sm mm-btn-primary" id="mm-ce-lead-fill">Fill in the form</button>' +
+        '<p class="mm-lead-msg" id="mm-ce-lead-msg" role="status"></p>' +
+      '</div>' +
       field('mm-ce-first', 'First name', c.firstName || '') +
       field('mm-ce-last', 'Last name', c.lastName || '') +
       field('mm-ce-phone', 'Phone', c.phone || '', 'tel') +
@@ -117,6 +127,26 @@ window.MM = window.MM || {};
       field('mm-ce-city', 'City', c.city || '') +
       field('mm-ce-state', 'State', c.state || '') +
       field('mm-ce-postal', 'Postal code', c.postalCode || '');
+    // Rebuilt each time this opens, so its paste box is wired again.
+    if (window.MM.leadpaste) {
+      window.MM.leadpaste.attach({
+        text: 'mm-ce-lead-text',
+        button: 'mm-ce-lead-fill',
+        msg: 'mm-ce-lead-msg',
+        saveLabel: 'Save changes',
+        target: {
+          first_name: 'mm-ce-first',
+          last_name: 'mm-ce-last',
+          phone: 'mm-ce-phone',
+          email: 'mm-ce-email',
+          street: 'mm-ce-address',
+          city: 'mm-ce-city',
+          state: 'mm-ce-state',
+          zip: 'mm-ce-postal',
+        },
+      });
+    }
+
     document.getElementById('mm-ce-error').textContent = '';
     var btn = document.getElementById('mm-ce-save');
     btn.disabled = false; btn.textContent = 'Save changes';
