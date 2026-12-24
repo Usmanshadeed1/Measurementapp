@@ -125,6 +125,13 @@ html,body{
 .mm-mobile-nav{display:none;flex-direction:column;padding:8px 16px 12px;gap:2px;border-top:1px solid var(--divider)}
 .mm-mobile-nav .mm-nav-link{padding:14px;border-radius:8px}
 .mm-mobile-nav.open{display:flex}
+/* The header is fixed, so a menu taller than the screen -- likelier with A+ --
+   could not be scrolled and cut off Contacts and Settings. It is held to the
+   screen below the header bar and scrolls inside itself; the page behind it
+   stays put. vh first, for browsers without dvh. */
+.mm-mobile-nav.open{max-height:calc(100vh - var(--header-h));
+  max-height:calc(100dvh - var(--header-h));
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* The brand shows a home icon on a phone and the full wordmark on desktop:
    at 400px wide, a wordmark plus six controls leaves nothing for either. */
