@@ -66,6 +66,15 @@ window.MM = window.MM || {};
 
     var f = document.getElementById('mm-je-form');
     f.innerHTML =
+      // The same paste box as Add Contact: a lead message fills the form,
+      // and only what it contains is changed. Nothing is saved until Save.
+      '<div class="mm-lead-paste">' +
+        '<label class="mm-label" for="mm-je-lead-text">Paste a lead message</label>' +
+        '<textarea class="mm-input mm-lead-text" id="mm-je-lead-text" rows="4" ' +
+          'placeholder="Paste the whole message here, then press Fill in the form."></textarea>' +
+        '<button type="button" class="mm-btn-sm mm-btn-primary" id="mm-je-lead-fill">Fill in the form</button>' +
+        '<p class="mm-lead-msg" id="mm-je-lead-msg" role="status"></p>' +
+      '</div>' +
       group('The customer',
         'Shared with every job for this customer, so a change here applies to ' +
         'all of them.',
@@ -80,6 +89,26 @@ window.MM = window.MM || {};
         field('mm-je-city', 'City', parts.city) +
         field('mm-je-state', 'State', parts.state) +
         field('mm-je-postal', 'Postal code', parts.postal));
+
+    // The form is rebuilt each time it opens, so its paste box is wired again.
+    if (window.MM.leadpaste) {
+      window.MM.leadpaste.attach({
+        text: 'mm-je-lead-text',
+        button: 'mm-je-lead-fill',
+        msg: 'mm-je-lead-msg',
+        saveLabel: 'Save changes',
+        target: {
+          first_name: 'mm-je-first',
+          last_name: 'mm-je-last',
+          phone: 'mm-je-phone',
+          email: 'mm-je-email',
+          street: 'mm-je-addr',
+          city: 'mm-je-city',
+          state: 'mm-je-state',
+          zip: 'mm-je-postal',
+        },
+      });
+    }
 
     document.getElementById('mm-je-error').textContent = '';
     var btn = document.getElementById('mm-je-save');

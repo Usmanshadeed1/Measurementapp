@@ -1,5 +1,6 @@
 // js/leadpaste.js
-// Paste a lead message into the Add Contact form and have the form filled in.
+// Paste a lead message into a form and have it filled in: Add Contact, and a
+// job's Edit customer details.
 //
 // Lead messages come in any wording -- a lead service's alert, a text, a
 // forwarded email -- so the AI reads the message (api/ai.js, read-lead) and
@@ -12,22 +13,34 @@
 window.MM = window.MM || {};
 
 (function () {
-  // Where each detail goes in the existing form.
-  var TARGET = {
-    first_name: 'mm-ct-first',
-    last_name: 'mm-ct-last',
-    phone: 'mm-ct-phone',
-    email: 'mm-ct-email',
-    street: 'mm-ct-address',
-    city: 'mm-ct-city',
-    state: 'mm-ct-state',
-    zip: 'mm-ct-postal',
+  // The details read out of a message.
+  var FIELDS = ['first_name', 'last_name', 'phone', 'email', 'street', 'city', 'state', 'zip'];
+
+  // A form that has a paste box: its box, button and message, the button
+  // name it tells the person to press next, and where each detail goes.
+  // Add Contact is set up here; the job's Edit customer details form brings
+  // its own through attach().
+  var ADD_CONTACT = {
+    text: 'mm-ct-lead-text',
+    button: 'mm-ct-lead-fill',
+    msg: 'mm-ct-lead-msg',
+    saveLabel: 'Save Contact',
+    target: {
+      first_name: 'mm-ct-first',
+      last_name: 'mm-ct-last',
+      phone: 'mm-ct-phone',
+      email: 'mm-ct-email',
+      street: 'mm-ct-address',
+      city: 'mm-ct-city',
+      state: 'mm-ct-state',
+      zip: 'mm-ct-postal',
+    },
   };
 
   function el(id) { return document.getElementById(id); }
 
-  function say(text, kind) {
-    var m = el('mm-ct-lead-msg');
+  function say(cfg, text, kind) {
+    var m = el(cfg.msg);
     if (!m) return;
     m.textContent = text || '';
     m.className = 'mm-lead-msg' + (kind ? ' is-' + kind : '');
@@ -49,7 +62,7 @@ window.MM = window.MM || {};
   // saved without anyone noticing.
   function check(x) {
     var out = {}, problems = [];
-    Object.keys(TARGET).forEach(function (k) { out[k] = String(x[k] || '').trim(); });
+    FIELDS.forEach(function (k) { out[k] = String(x[k] || '').trim(); });
 
     out.first_name = capitalise(out.first_name);
     out.last_name = capitalise(out.last_name);
@@ -82,15 +95,16 @@ window.MM = window.MM || {};
     return { lead: out, problems: problems };
   }
 
-  function fill() {
-    var box = el('mm-ct-lead-text');
-    var btn = el('mm-ct-lead-fill');
+  function fill(cfg) {
+    var box = el(cfg.text);
+    var btn = el(cfg.button);
+    if (!box || !btn) return;
     var message = (box.value || '').trim();
-    if (!message) { say('Paste the message first.', 'bad'); box.focus(); return; }
+    if (!message) { say(cfg, 'Paste the message first.', 'bad'); box.focus(); return; }
 
     btn.disabled = true;
     btn.textContent = 'Reading...';
-    say('');
+    say(cfg, '');
 
     fetch('/api/ai?action=read-lead', {
       method: 'POST',
@@ -110,10 +124,10 @@ window.MM = window.MM || {};
         var found = 0;
         // Only what was found is written. A detail missing from the message
         // leaves its box as it was, rather than wiping something typed there.
-        Object.keys(TARGET).forEach(function (k) {
+        FIELDS.forEach(function (k) {
           var v = res.lead[k];
-          if (!v) return;
-          var input = el(TARGET[k]);
+          if (!v || !cfg.target[k]) return;
+          var input = el(cfg.target[k]);
           if (!input) return;
           // The street box is behind the address search; setting its value
           // writes straight into the box the person sees (addressauto.js).
@@ -122,16 +136,16 @@ window.MM = window.MM || {};
         });
 
         if (!found) {
-          say('No contact details were found in that message.', 'bad');
+          say(cfg, 'No contact details were found in that message.', 'bad');
         } else if (res.problems.length) {
-          say('Filled in. Please check the ' + res.problems.join(', ') +
+          say(cfg, 'Filled in. Please check the ' + res.problems.join(', ') +
               ' before saving.', 'warn');
         } else {
-          say('Filled in. Check the details, then press Save Contact.', 'ok');
+          say(cfg, 'Filled in. Check the details, then press ' + cfg.saveLabel + '.', 'ok');
         }
       })
       .catch(function (e) {
-        say(e.message + ' You can still fill the form in by hand.', 'bad');
+        say(cfg, e.message + ' You can still fill the form in by hand.', 'bad');
       })
       .then(function () {
         btn.disabled = false;
@@ -142,16 +156,18 @@ window.MM = window.MM || {};
   // Called when the Add Contact form opens, so a message pasted for the last
   // contact is not still sitting there for the next.
   function reset() {
-    var box = el('mm-ct-lead-text');
+    var box = el(ADD_CONTACT.text);
     if (box) box.value = '';
-    say('');
+    say(ADD_CONTACT, '');
   }
 
-  function init() {
-    var btn = el('mm-ct-lead-fill');
-    if (btn) btn.addEventListener('click', fill);
+  // Wires a paste box to its form. Add Contact is wired once, here; a form
+  // rebuilt each time it opens calls this again with its new button.
+  function attach(cfg) {
+    var btn = el(cfg.button);
+    if (btn) btn.addEventListener('click', function () { fill(cfg); });
   }
 
-  init();
-  window.MM.leadpaste = { reset: reset };
+  attach(ADD_CONTACT);
+  window.MM.leadpaste = { reset: reset, attach: attach };
 })();
