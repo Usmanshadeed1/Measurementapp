@@ -43,10 +43,22 @@
 .mm-gt-grip svg{width:18px;height:18px}
 .mm-gt-grip:hover{color:var(--accent);background:var(--card)}
 .mm-gt-grip:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
-.mm-gt.is-dragging{position:relative;z-index:2;border-color:var(--accent);
-  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+/* Being dragged: lifted off the list, following the pointer. */
+.mm-gt.is-dragging{position:fixed;z-index:9000;margin:0;border-color:var(--accent);
+  box-shadow:0 18px 40px rgba(0,0,0,.45);transform:scale(1.02);cursor:grabbing}
 .mm-gt.is-dragging .mm-gt-grip{cursor:grabbing;color:var(--accent)}
+/* Let go: it glides into the gap. */
+.mm-gt.is-landing{transition:top .17s ease,left .17s ease,transform .17s ease;transform:none}
+/* Where it will land. */
+.mm-gt-gap{border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);
+  border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+/* While sorting, the other rows slide out of the way instead of jumping. */
+.mm-gt-list.is-sorting .mm-gt{transition:transform .16s ease}
 .mm-gt-list.is-sorting{user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion: reduce){
+  .mm-gt.is-dragging{transform:none}
+  .mm-gt.is-landing,.mm-gt-list.is-sorting .mm-gt{transition:none}
+}
 
 .mm-gt-check{flex:0 0 auto;width:28px;height:28px;margin-top:2px;border-radius:8px;
   border:2px solid var(--control-border);background:none;color:var(--success);

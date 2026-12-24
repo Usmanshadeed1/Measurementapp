@@ -683,6 +683,29 @@ window.MM = window.MM || {};
     return save(null);
   }
 
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // Moves the gap, and lets the rows it passes slide to their new places
+  // rather than jump: each is put back where it was with a transform, then
+  // released to animate the rest of the way.
+  function slide(rows, change) {
+    if (reducedMotion()) { change(); return; }
+    var was = rows.map(function (r) { return r.getBoundingClientRect().top; });
+    change();
+    rows.forEach(function (r, k) {
+      var dy = was[k] - r.getBoundingClientRect().top;
+      if (!dy) return;
+      r.style.transition = 'none';
+      r.style.transform = 'translateY(' + dy + 'px)';
+      // Read once so the browser takes the start position before the change.
+      r.getBoundingClientRect();
+      r.style.transition = '';
+      r.style.transform = '';
+    });
+  }
+
   function rowsIn(list) {
     return Array.prototype.slice.call(list.querySelectorAll('[data-dragi]'));
   }
@@ -699,37 +722,69 @@ window.MM = window.MM || {};
         if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
         try { grip.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ }
+
+        // The row is lifted out of the list and follows the pointer; a gap of
+        // the same height holds its place, and moves as the row is dragged.
+        var box = row.getBoundingClientRect();
+        var grabY = e.clientY - box.top;
+        var gap = document.createElement('div');
+        gap.className = 'mm-gt-gap';
+        gap.style.height = box.height + 'px';
+        list.insertBefore(gap, row);
+
         row.classList.add('is-dragging');
+        row.style.width = box.width + 'px';
+        row.style.left = box.left + 'px';
+        row.style.top = box.top + 'px';
         list.classList.add('is-sorting');
 
-        function onMove(ev) {
-          var y = ev.clientY;
-          // The row goes before the first other movable row whose middle is
+        var lastY = e.clientY;
+
+        function place(y) {
+          row.style.top = (y - grabY) + 'px';
+          // The gap goes before the first other movable row whose middle is
           // below the pointer; past them all, after the last one.
           var others = rowsIn(list).filter(function (r) { return r !== row; });
+          if (!others.length) return;
           var before = null;
           for (var k = 0; k < others.length; k++) {
-            var box = others[k].getBoundingClientRect();
-            if (y < box.top + box.height / 2) { before = others[k]; break; }
+            var b = others[k].getBoundingClientRect();
+            if (y < b.top + b.height / 2) { before = others[k]; break; }
           }
-          if (before) { if (row.nextSibling !== before) list.insertBefore(row, before); }
-          else if (others.length) {
-            var last = others[others.length - 1];
-            if (last.nextSibling !== row) list.insertBefore(row, last.nextSibling);
-          }
+          var target = before || others[others.length - 1].nextSibling;
+          if (gap.nextSibling === target || gap === target) return;
+          slide(others, function () { list.insertBefore(gap, target); });
+        }
+
+        function onMove(ev) {
+          lastY = ev.clientY;
+          place(lastY);
           // Near the top or bottom of the screen, the page follows the drag.
-          if (y < 70) scroller.scrollTop -= 12;
-          else if (y > window.innerHeight - 70) scroller.scrollTop += 12;
+          if (lastY < 70) scroller.scrollTop -= 14;
+          else if (lastY > window.innerHeight - 70) scroller.scrollTop += 14;
         }
 
         function onUp() {
           grip.removeEventListener('pointermove', onMove);
           grip.removeEventListener('pointerup', onUp);
           grip.removeEventListener('pointercancel', onUp);
-          row.classList.remove('is-dragging');
-          list.classList.remove('is-sorting');
-          var order = rowsIn(list).map(function (r) { return +r.getAttribute('data-dragi'); });
-          if (!applyOrder(order)) render();
+
+          // The row glides into the gap, then takes its place there.
+          var to = gap.getBoundingClientRect();
+          var finish = function () {
+            list.insertBefore(row, gap);
+            gap.remove();
+            row.classList.remove('is-dragging', 'is-landing');
+            row.style.width = row.style.left = row.style.top = '';
+            list.classList.remove('is-sorting');
+            var order = rowsIn(list).map(function (r) { return +r.getAttribute('data-dragi'); });
+            if (!applyOrder(order)) render();
+          };
+          if (reducedMotion()) { finish(); return; }
+          row.classList.add('is-landing');
+          row.style.top = to.top + 'px';
+          row.style.left = to.left + 'px';
+          setTimeout(finish, 170);
         }
 
         grip.addEventListener('pointermove', onMove);
