@@ -472,7 +472,7 @@ window.MM = window.MM || {};
     // form never showed cannot be wiped by saving it.
     window.MM.ghltasks.setFieldsOnJob(id[0], +id[1], {
       title: title, start: start, end: end,
-    })
+    }, t.title)
       .then(function () {
         window.MM.activity.log('note', 'Edited task "' + title + '"',
           { jobId: t.jobId, jobName: t.jobName });
@@ -515,7 +515,7 @@ window.MM = window.MM || {};
         var id = String(t.id).split(':');
         b.disabled = true;
         var want = !t.items[j].done;
-        window.MM.ghltasks.setItemOnJob(id[0], +id[1], j, want)
+        window.MM.ghltasks.setItemOnJob(id[0], +id[1], j, want, t.title)
           .then(function () {
             window.MM.activity.log(want ? 'task_done' : 'task_undone',
               (want ? 'Ticked off "' : 'Reopened "') + t.items[j].title +
@@ -541,7 +541,7 @@ window.MM = window.MM || {};
         // The id carries the job and the task's position in that job's list,
         // which is what the writer needs to change the right line.
         var parts = String(id).split(':');
-        window.MM.ghltasks.setStatusOnJob(parts[0], +parts[1], undo ? 'todo' : 'done')
+        window.MM.ghltasks.setStatusOnJob(parts[0], +parts[1], undo ? 'todo' : 'done', t.title)
           .then(function () {
             window.MM.activity.log(undo ? 'task_undone' : 'task_done',
               (undo ? 'Reopened "' : 'Finished "') + t.title + '"', {

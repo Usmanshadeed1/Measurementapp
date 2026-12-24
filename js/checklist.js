@@ -298,7 +298,7 @@ window.MM = window.MM || {};
         var id = String(t.id).split(':');
         b.disabled = true;
 
-        GT.setItemOnJob(id[0], +id[1], j, want)
+        GT.setItemOnJob(id[0], +id[1], j, want, t.title)
           .then(function () {
             window.MM.activity.log(want ? 'task_done' : 'task_undone',
               (want ? 'Ticked off "' : 'Reopened "') + it.title + '" in ' + t.title,
@@ -327,7 +327,7 @@ window.MM = window.MM || {};
         // The checklist items are deliberately left alone. Whether the task is
         // finished is a judgement call; which steps were actually done is real
         // information, and ticking them all would destroy it.
-        GT.setStatusOnJob(id[0], +id[1], want)
+        GT.setStatusOnJob(id[0], +id[1], want, t.title)
           .then(function () {
             window.MM.activity.log(want === 'done' ? 'task_done' : 'task_undone',
               (want === 'done' ? 'Marked "' : 'Reopened "') + t.title + '"',

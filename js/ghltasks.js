@@ -225,6 +225,10 @@ window.MM = window.MM || {};
   function render() {
     var el = document.getElementById('mm-job-ghltasks');
     if (!el) return;
+    // Dragging is offered only when there is something to arrange, and not
+    // while a task is being added or edited, or a save is in flight.
+    var dragOn = !adding && editing === null && !saving &&
+      tasks.filter(passesFilter).filter(isMovable).length > 1;
 
     el.innerHTML =
       head(tasks.length) +
@@ -251,7 +255,7 @@ window.MM = window.MM || {};
             // `tasks`, because that is what editing and ticking write to.
             sortTasks(tasks.filter(passesFilter)).map(function (t) {
               var i = tasks.indexOf(t);
-              return editing === i ? form(i) : taskRow(t, i);
+              return editing === i ? form(i) : taskRow(t, i, dragOn && isMovable(t));
             }).join('') +
           '</div>'
         : (adding ? '' : '<p class="mm-task-empty">No tasks yet.</p>')) +
@@ -292,13 +296,19 @@ window.MM = window.MM || {};
     return n + (n === 1 ? ' day' : ' days') + ' after "' + t.after + '"';
   }
 
-  function taskRow(t, i) {
+  function taskRow(t, i, movable) {
     var done = t.status === 'done';
     var late = isLate(t);
     var when = dateRange(t);
     var doneItems = (t.items || []).filter(function (x) { return x.done; }).length;
 
-    return '<div class="mm-gt' + (done ? ' is-done' : '') + (late ? ' is-late' : '') + '">' +
+    return '<div class="mm-gt' + (done ? ' is-done' : '') + (late ? ' is-late' : '') +
+        (movable ? ' is-movable' : '') + '"' + (movable ? ' data-dragi="' + i + '"' : '') + '>' +
+      (movable
+        ? '<button type="button" class="mm-gt-grip" data-grip="' + i + '" ' +
+            'aria-label="Move ' + U.esc(t.title || 'task') + '. Drag, or use the up and down arrow keys">' +
+            GRIP_ICON + '</button>'
+        : '') +
       '<button type="button" class="mm-gt-check" data-toggle="' + i + '" ' +
         'aria-label="' + (done ? 'Mark not done' : 'Mark done') + '">' +
         (done ? '&#10003;' : '') + '</button>' +
@@ -642,7 +652,114 @@ window.MM = window.MM || {};
     save('task_added', 'Loaded template "' + tpl.name + '"');
   }
 
+  // ---- Arranging undated tasks ----------------------------------------------
+  //
+  // Dated tasks are placed by their dates and done ones sink to the bottom,
+  // so only open tasks with no date are moved by hand -- the client's ask.
+  // Dragging one past a dated task would only see the dates put it back.
+  //
+  // A move only swaps undated tasks among the positions undated tasks already
+  // hold. Every dated and finished task keeps its exact place in the list,
+  // so other screens that name a task by its position stay right for them.
+
+  var GRIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">' +
+    '<circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle>' +
+    '<circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle>' +
+    '<circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>';
+
+  function isMovable(t) {
+    return t.status !== 'done' && !t.start && !t.end;
+  }
+
+  // `order` is the movable tasks' indices in their new order. They are put
+  // back into the same slots they occupied, in that order. Nothing changes,
+  // and nothing is saved, when the order is the same.
+  function applyOrder(order) {
+    var slots = order.slice().sort(function (a, b) { return a - b; });
+    var same = order.every(function (v, k) { return v === slots[k]; });
+    if (same) return null;
+    var copy = tasks.slice();
+    slots.forEach(function (slot, k) { tasks[slot] = copy[order[k]]; });
+    return save(null);
+  }
+
+  function rowsIn(list) {
+    return Array.prototype.slice.call(list.querySelectorAll('[data-dragi]'));
+  }
+
+  function bindDrag(el) {
+    var list = el.querySelector('.mm-gt-list');
+    if (!list) return;
+    var scroller = el.closest('.mm-content') || document.scrollingElement;
+
+    list.querySelectorAll('[data-grip]').forEach(function (grip) {
+      var row = grip.closest('[data-dragi]');
+
+      grip.addEventListener('pointerdown', function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        try { grip.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ }
+        row.classList.add('is-dragging');
+        list.classList.add('is-sorting');
+
+        function onMove(ev) {
+          var y = ev.clientY;
+          // The row goes before the first other movable row whose middle is
+          // below the pointer; past them all, after the last one.
+          var others = rowsIn(list).filter(function (r) { return r !== row; });
+          var before = null;
+          for (var k = 0; k < others.length; k++) {
+            var box = others[k].getBoundingClientRect();
+            if (y < box.top + box.height / 2) { before = others[k]; break; }
+          }
+          if (before) { if (row.nextSibling !== before) list.insertBefore(row, before); }
+          else if (others.length) {
+            var last = others[others.length - 1];
+            if (last.nextSibling !== row) list.insertBefore(row, last.nextSibling);
+          }
+          // Near the top or bottom of the screen, the page follows the drag.
+          if (y < 70) scroller.scrollTop -= 12;
+          else if (y > window.innerHeight - 70) scroller.scrollTop += 12;
+        }
+
+        function onUp() {
+          grip.removeEventListener('pointermove', onMove);
+          grip.removeEventListener('pointerup', onUp);
+          grip.removeEventListener('pointercancel', onUp);
+          row.classList.remove('is-dragging');
+          list.classList.remove('is-sorting');
+          var order = rowsIn(list).map(function (r) { return +r.getAttribute('data-dragi'); });
+          if (!applyOrder(order)) render();
+        }
+
+        grip.addEventListener('pointermove', onMove);
+        grip.addEventListener('pointerup', onUp);
+        grip.addEventListener('pointercancel', onUp);
+      });
+
+      // The keyboard way: up and down arrows move the task one place.
+      grip.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        var order = rowsIn(list).map(function (r) { return +r.getAttribute('data-dragi'); });
+        var me = +grip.getAttribute('data-grip');
+        var at = order.indexOf(me);
+        var to = e.key === 'ArrowUp' ? at - 1 : at + 1;
+        if (to < 0 || to >= order.length) return;
+        order.splice(at, 1);
+        order.splice(to, 0, me);
+        var moved = tasks[me];
+        var done = applyOrder(order);
+        if (done) done.then(function () {
+          var g = document.querySelector('#mm-job-ghltasks [data-grip="' + tasks.indexOf(moved) + '"]');
+          if (g) g.focus();
+        });
+      });
+    });
+  }
+
   function bind(el) {
+    bindDrag(el);
     var filt = el.querySelector('#mm-gt-filter');
     if (filt) filt.addEventListener('change', function () {
       showFilter = filt.value; render();
@@ -855,10 +972,24 @@ window.MM = window.MM || {};
     });
   }
 
-  function setStatusOnJob(jobId, index, status) {
+  // Other screens name a task by its position in the job's list. If the list
+  // has been reordered or edited since that screen loaded, the position may
+  // now hold a different task -- so the writer is told the title it expects,
+  // and refuses rather than change the wrong one. A caller that passes no
+  // title gets the old behaviour.
+  function checkSameTask(t, expectTitle) {
+    if (expectTitle === undefined) return;
+    if (String(t.title || '').trim() !== String(expectTitle || '').trim()) {
+      throw new Error('This job\'s tasks have changed since this page was opened. ' +
+        'Refresh the page and try again.');
+    }
+  }
+
+  function setStatusOnJob(jobId, index, status, expectTitle) {
     return api.getOpportunity(jobId).then(function (opp) {
       var rows = parse(api.oppField(opp, FIELD_ID));
       if (!rows[index]) throw new Error('That task is no longer there.');
+      checkSameTask(rows[index], expectTitle);
       rows[index].status = status;
       stampFinish(rows[index], status);
       applyWaiting(rows, rows[index]);
@@ -869,11 +1000,12 @@ window.MM = window.MM || {};
   // Editing a task's own fields from another screen. Only the fields passed
   // are touched, so a screen that edits three of them cannot wipe the notes
   // or the checklist it never showed.
-  function setFieldsOnJob(jobId, index, fields) {
+  function setFieldsOnJob(jobId, index, fields, expectTitle) {
     return api.getOpportunity(jobId).then(function (opp) {
       var rows = parse(api.oppField(opp, FIELD_ID));
       var t = rows[index];
       if (!t) throw new Error('That task is no longer there.');
+      checkSameTask(t, expectTitle);
       ['title', 'start', 'end', 'who', 'notes'].forEach(function (k) {
         // A pipe or newline would break the one-task-per-line format.
         if (fields[k] !== undefined) {
@@ -885,11 +1017,12 @@ window.MM = window.MM || {};
   }
 
   // Ticking one checklist item from another screen.
-  function setItemOnJob(jobId, taskIndex, itemIndex, done) {
+  function setItemOnJob(jobId, taskIndex, itemIndex, done, expectTitle) {
     return api.getOpportunity(jobId).then(function (opp) {
       var rows = parse(api.oppField(opp, FIELD_ID));
       var t = rows[taskIndex];
       if (!t || !t.items[itemIndex]) throw new Error('That step is no longer there.');
+      checkSameTask(t, expectTitle);
       t.items[itemIndex].done = done;
       return api.setOpportunityField(jobId, FIELD_ID, serialise(rows));
     });

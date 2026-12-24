@@ -880,7 +880,7 @@ window.MM = window.MM || {};
         var undo = t.status === 'done';
         var id = String(t.id).split(':');
         b.disabled = true;
-        window.MM.ghltasks.setStatusOnJob(id[0], +id[1], undo ? 'todo' : 'done')
+        window.MM.ghltasks.setStatusOnJob(id[0], +id[1], undo ? 'todo' : 'done', t.title)
           .then(function () {
             window.MM.activity.log(undo ? 'task_undone' : 'task_done',
               (undo ? 'Reopened "' : 'Finished "') + t.title + '"',
@@ -905,7 +905,7 @@ window.MM = window.MM || {};
         var want = !t.items[j].done;
         var id = String(t.id).split(':');
         b.disabled = true;
-        window.MM.ghltasks.setItemOnJob(id[0], +id[1], j, want)
+        window.MM.ghltasks.setItemOnJob(id[0], +id[1], j, want, t.title)
           .then(function () {
             window.MM.activity.log(want ? 'task_done' : 'task_undone',
               (want ? 'Ticked off "' : 'Reopened "') + t.items[j].title + '" in ' + t.title,

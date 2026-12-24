@@ -34,6 +34,20 @@
   border-color:color-mix(in srgb,var(--success) 30%,var(--border))}
 .mm-gt.is-late{border-left-color:var(--danger-text)}
 
+/* Arranging undated tasks. The handle is the only part that drags, so the
+   rest of the row still scrolls the page under a finger; touch-action stops
+   the browser treating a drag on the handle as a scroll. */
+.mm-gt-grip{flex:0 0 auto;width:28px;height:32px;margin:0 -4px 0 -6px;padding:0;
+  display:flex;align-items:center;justify-content:center;border:none;
+  background:none;color:var(--text2);border-radius:6px;cursor:grab;touch-action:none}
+.mm-gt-grip svg{width:18px;height:18px}
+.mm-gt-grip:hover{color:var(--accent);background:var(--card)}
+.mm-gt-grip:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.mm-gt.is-dragging{position:relative;z-index:2;border-color:var(--accent);
+  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.mm-gt.is-dragging .mm-gt-grip{cursor:grabbing;color:var(--accent)}
+.mm-gt-list.is-sorting{user-select:none;-webkit-user-select:none}
+
 .mm-gt-check{flex:0 0 auto;width:28px;height:28px;margin-top:2px;border-radius:8px;
   border:2px solid var(--control-border);background:none;color:var(--success);
   font-size:1em;line-height:1;cursor:pointer;display:flex;
