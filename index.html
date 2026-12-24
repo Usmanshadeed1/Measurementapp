@@ -665,6 +665,20 @@
   </div>
 </div>
 
+<!-- Measurement appointment, from a dashboard job card -->
+<div class="mm-modal-overlay" id="mm-modal-appt">
+  <div class="mm-modal mm-modal-narrow" role="dialog" aria-modal="true" aria-labelledby="mm-appt-title">
+    <div class="mm-modal-title" id="mm-appt-title">Measurement appointment</div>
+    <p class="mm-assign-job" id="mm-appt-job"></p>
+    <div class="mm-field-group"><label class="mm-label" for="mm-appt-date">Date</label><input class="mm-input" type="date" id="mm-appt-date"></div>
+    <div class="mm-field-group"><label class="mm-label" for="mm-appt-time">Time</label><select class="mm-input" id="mm-appt-time"></select></div>
+    <p class="mm-assign-error" id="mm-appt-error" role="alert"></p>
+    <button class="mm-btn mm-btn-primary" id="mm-appt-save">Save</button>
+    <button class="mm-btn mm-btn-secondary" id="mm-appt-clear">Remove date</button>
+    <button class="mm-btn mm-btn-secondary" id="mm-appt-cancel">Cancel</button>
+  </div>
+</div>
+
 <!-- Task editor -->
 <div class="mm-modal-overlay" id="mm-modal-taskedit">
   <div class="mm-modal" role="dialog" aria-modal="true" aria-labelledby="mm-taskedit-title">

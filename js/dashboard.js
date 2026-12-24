@@ -179,6 +179,7 @@ window.MM = window.MM || {};
         '</span>' +
         '<span class="mm-jcard-arrow" aria-hidden="true">&#8250;</span>' +
       '</button>' +
+      (window.MM.jobedit.canEdit() ? cardMeta(o, name) : '') +
       // Correcting a name or address without opening the job first. Admin
       // only, matching the pencil on the job screen.
       (window.MM.jobedit.canEdit()
@@ -186,6 +187,118 @@ window.MM = window.MM || {};
             'aria-label="Edit the customer details for ' + U.esc(name) + '">&#9998;</button>'
         : '') +
     '</div>';
+  }
+
+  // The measurement visit and the stage, on the card, so both can be changed
+  // from the dashboard without opening the job. Admin only, like the pencil.
+  // Each opens what the job screen already uses: the same appointment save,
+  // and the same stage picker.
+  function cardMeta(o, name) {
+    var w = api.apptDateTime(o);
+    var fmt = window.MM.jobsteps.fmtTime;
+    var when = w.date ? fmtDay(w.date) + (w.time ? ' \u00b7 ' + fmt(w.time) : '') : 'Set measurement';
+    var stage = stageNames[o.pipelineStageId] || 'No stage';
+    return '<div class="mm-jcard-meta">' +
+      '<button type="button" class="mm-jcard-appt' + (w.date ? '' : ' is-empty') + '" ' +
+          'data-appt="' + U.esc(o.id) + '" ' +
+          'aria-label="Measurement for ' + U.esc(name) + ': ' + U.esc(when) + '">' +
+        '<span aria-hidden="true">&#128197;</span> ' + U.esc(when) +
+      '</button>' +
+      '<button type="button" class="mm-jcard-stage" data-stagejob="' + U.esc(o.id) + '" ' +
+          'aria-label="Stage for ' + U.esc(name) + ': ' + U.esc(stage) + '. Change">' +
+        U.esc(stage) + ' <span aria-hidden="true">&#9662;</span>' +
+      '</button>' +
+    '</div>';
+  }
+
+  // "2026-12-30" -> "Wed, Dec 30". Parsed as a local date: as UTC it can land
+  // on the day before.
+  function fmtDay(ymd) {
+    var p = String(ymd).split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return isNaN(d.getTime()) ? ymd
+      : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  // ---- Measurement appointment, from a card --------------------------------
+
+  var apptJob = null;
+
+  function openAppt(o) {
+    apptJob = o;
+    var w = api.apptDateTime(o);
+    document.getElementById('mm-appt-job').textContent =
+      customerName(o) + (jobAddress(o) ? ' \u2014 ' + jobAddress(o) : '');
+    document.getElementById('mm-appt-date').value = w.date || '';
+    document.getElementById('mm-appt-time').innerHTML = window.MM.jobsteps.timeOptions(w.time || '');
+    document.getElementById('mm-appt-error').textContent = '';
+    // Nothing to remove on a job with no visit booked.
+    document.getElementById('mm-appt-clear').style.display = w.date ? '' : 'none';
+    setApptBusy(false);
+    document.getElementById('mm-modal-appt').classList.add('open');
+    document.getElementById('mm-appt-date').focus();
+  }
+
+  function closeAppt() {
+    document.getElementById('mm-modal-appt').classList.remove('open');
+    apptJob = null;
+  }
+
+  function setApptBusy(on) {
+    ['mm-appt-save', 'mm-appt-clear', 'mm-appt-cancel'].forEach(function (id) {
+      document.getElementById(id).disabled = on;
+    });
+    document.getElementById('mm-appt-save').textContent = on ? 'Saving...' : 'Save';
+  }
+
+  // The job read back after a change, so the card shows what was stored. If
+  // that read fails, the next refresh of the dashboard shows it instead.
+  function refreshJob(o) {
+    return api.getOpportunity(o.id)
+      .then(function (fresh) {
+        if (!fresh) return;
+        o.customFields = fresh.customFields;
+        if (fresh.pipelineStageId) o.pipelineStageId = fresh.pipelineStageId;
+      })
+      .catch(function () { });
+  }
+
+  function apptDone(o) {
+    return refreshJob(o).then(function () {
+      closeAppt();
+      if (allJobs.length) render();
+    });
+  }
+
+  function saveAppt() {
+    var o = apptJob;
+    if (!o) return;
+    var date = document.getElementById('mm-appt-date').value;
+    var time = document.getElementById('mm-appt-time').value;
+    var err = document.getElementById('mm-appt-error');
+    if (!date) { err.textContent = 'Pick a date.'; return; }
+    err.textContent = '';
+    setApptBusy(true);
+    window.MM.jobsteps.saveAppointment(o, date, time)
+      .then(function () { return apptDone(o); })
+      .catch(function (e) {
+        setApptBusy(false);
+        err.textContent = 'Could not save: ' + e.message;
+      });
+  }
+
+  function clearAppt() {
+    var o = apptJob;
+    if (!o) return;
+    var err = document.getElementById('mm-appt-error');
+    err.textContent = '';
+    setApptBusy(true);
+    window.MM.jobsteps.clearAppointment(o)
+      .then(function () { return apptDone(o); })
+      .catch(function (e) {
+        setApptBusy(false);
+        err.textContent = 'Could not remove it: ' + e.message;
+      });
   }
 
   // ---- Work list ----------------------------------------------------------
@@ -451,6 +564,21 @@ window.MM = window.MM || {};
       });
     });
 
+    el.querySelectorAll('[data-appt]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var o = allJobs.find(function (j) { return j.id === btn.getAttribute('data-appt'); });
+        if (o) openAppt(o);
+      });
+    });
+    el.querySelectorAll('[data-stagejob]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var o = allJobs.find(function (j) { return j.id === btn.getAttribute('data-stagejob'); });
+        if (o) openStage(o);
+      });
+    });
+
     el.querySelectorAll('[data-editjob]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -543,6 +671,12 @@ window.MM = window.MM || {};
       }, 200);
     });
 
+    document.getElementById('mm-appt-save').addEventListener('click', saveAppt);
+    document.getElementById('mm-appt-clear').addEventListener('click', clearAppt);
+    document.getElementById('mm-appt-cancel').addEventListener('click', closeAppt);
+    document.getElementById('mm-modal-appt').addEventListener('click', function (e) {
+      if (e.target === this) closeAppt();
+    });
     document.getElementById('mm-stage-cancel').addEventListener('click', closeStage);
     document.getElementById('mm-modal-stage').addEventListener('click', function (e) {
       if (e.target === this) closeStage();
@@ -555,6 +689,7 @@ window.MM = window.MM || {};
       if (e.key !== 'Escape') return;
       if (assigningJob) closeAssign();
       if (stagingJob) closeStage();
+      if (apptJob) closeAppt();
     });
   }
 

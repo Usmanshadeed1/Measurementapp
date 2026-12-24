@@ -142,6 +142,33 @@
 .mm-staff-none{color:var(--danger-text);font-weight:700}
 .mm-jcard-arrow{color:var(--text2);font-size:1.3em;flex:0 0 auto;line-height:1}
 
+/* The measurement visit and the stage, on the card: between the job and the
+   pencil on a wide screen, on their own line underneath on a phone. Both are
+   buttons that open the same editors the job screen uses. */
+.mm-jcard-meta{display:flex;flex-direction:column;justify-content:center;
+  align-items:stretch;gap:6px;flex:0 0 auto;padding:8px 12px;
+  border-left:1px solid var(--border)}
+.mm-jcard-appt,.mm-jcard-stage{font-family:inherit;font-size:0.82em;font-weight:700;
+  min-height:36px;padding:6px 12px;border-radius:999px;cursor:pointer;
+  white-space:nowrap;text-align:left}
+.mm-jcard-appt{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+/* No visit booked yet: an invitation rather than a date. */
+.mm-jcard-appt.is-empty{color:var(--accent);border-style:dashed;
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.mm-jcard-stage{color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.mm-jcard-appt:hover,.mm-jcard-stage:hover{border-color:var(--accent)}
+.mm-jcard-appt:focus-visible,.mm-jcard-stage:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+@media (max-width: 620px){
+  .mm-jcard{flex-wrap:wrap}
+  .mm-jcard-open{flex:1 1 0}
+  .mm-jcard-meta{order:3;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;
+    padding:0 14px 12px;border-left:none}
+  .mm-jcard-appt,.mm-jcard-stage{flex:1 1 auto;min-height:44px;text-align:center}
+}
+
 /* Next step and flags — colour means "how soon", nothing else. */
 .mm-next{font-size:0.86em;font-weight:700;line-height:1.3;white-space:nowrap}
 .mm-next-urgent{color:var(--danger-text)}

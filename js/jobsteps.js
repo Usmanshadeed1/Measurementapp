@@ -1406,8 +1406,23 @@ window.MM = window.MM || {};
     if (el) el.textContent = msg || '';
   }
 
+  // The measurement appointment, for the dashboard's job cards. The same
+  // save as the progress panel's, with the same rule: the stage moves only on
+  // the FIRST booking, so a changed time never drags a job that has moved on
+  // back to Measurement Appointment. Removing the date leaves the stage alone.
+  function saveAppointment(o, date, time) {
+    return saveApptThenStage(o, date, time, !api.apptDateTime(o).date);
+  }
+  function clearAppointment(o) {
+    return api.setApptDateTime(o.id, '', '');
+  }
+
   window.MM.jobsteps = {
     render: render,
     onChange: function (fn) { onJobChanged = fn; },
+    saveAppointment: saveAppointment,
+    clearAppointment: clearAppointment,
+    timeOptions: timeOptions,
+    fmtTime: fmtTime,
   };
 })();
