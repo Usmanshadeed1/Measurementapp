@@ -211,21 +211,19 @@ window.MM = window.MM || {};
     var fmt = window.MM.jobsteps.fmtTime;
     var when = w.date ? fmtDay(w.date) + (w.time ? ', ' + fmt(w.time) : '') : 'Book measurement';
     var stage = stageNames[o.pipelineStageId] || 'No stage';
-    return '<div class="mm-jcard-meta">' +
+    return '<div class="mm-jcard-meta"><div class="mm-jcard-scroll">' +
       '<button type="button" class="mm-jchip mm-jchip-appt' + (w.date ? '' : ' is-empty') + '" ' +
           'data-appt="' + U.esc(o.id) + '" ' +
           'aria-label="Measurement for ' + U.esc(name) + ': ' + U.esc(when) + '">' +
-        CAL_ICON + '<span class="mm-jchip-label" aria-hidden="true">Measurement</span>' +
-        '<span class="mm-jchip-text">' + U.esc(when) + '</span>' +
+        CAL_ICON + '<span class="mm-jchip-text">' + U.esc(when) + '</span>' +
       '</button>' +
       '<button type="button" class="mm-jchip mm-jchip-stage" data-stagejob="' + U.esc(o.id) + '" ' +
           'aria-label="Stage for ' + U.esc(name) + ': ' + U.esc(stage) + '. Change">' +
         '<span class="mm-jchip-dot" aria-hidden="true"></span>' +
-        '<span class="mm-jchip-label" aria-hidden="true">Stage</span>' +
         '<span class="mm-jchip-text">' + U.esc(stage) + '</span>' +
         CARET_ICON +
       '</button>' +
-    '</div>';
+    '</div></div>';
   }
 
   // "2026-12-30" -> "Wed, Dec 30". Parsed as a local date: as UTC it can land
@@ -235,6 +233,31 @@ window.MM = window.MM || {};
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
     return isNaN(d.getTime()) ? ymd
       : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  // On a phone the two controls can be wider than the card -- more so with
+  // large text (A+) -- and scroll sideways. A row that scrolls with nothing
+  // to say so is a row nobody scrolls, so each one is marked while there is
+  // more to see: a fade and an arrow on the right, gone once at the end.
+  // One observer for every card, reset on each redraw, so cards from an
+  // earlier render are not kept watched.
+  var scrollWatch = window.ResizeObserver ? new ResizeObserver(function (entries) {
+    entries.forEach(function (en) { markScroll(en.target); });
+  }) : null;
+
+  function markScroll(sc) {
+    var wrap = sc.parentNode;
+    if (!wrap) return;
+    wrap.classList.toggle('has-more', sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 4);
+  }
+
+  function trackCardScroll(root) {
+    if (scrollWatch) scrollWatch.disconnect();
+    root.querySelectorAll('.mm-jcard-scroll').forEach(function (sc) {
+      sc.addEventListener('scroll', function () { markScroll(sc); }, { passive: true });
+      if (scrollWatch) scrollWatch.observe(sc);
+      markScroll(sc);
+    });
   }
 
   // ---- Measurement appointment, from a card --------------------------------
@@ -581,6 +604,7 @@ window.MM = window.MM || {};
       });
     });
 
+    trackCardScroll(el);
     el.querySelectorAll('[data-appt]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
