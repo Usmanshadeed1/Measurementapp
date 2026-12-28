@@ -188,10 +188,19 @@
 @media (max-width: 620px){
   .mm-jcard{flex-wrap:wrap}
   .mm-jcard-open{flex:1 1 0}
-  .mm-jcard-meta{order:3;flex:1 1 100%;gap:8px;padding:0 12px 12px}
-  .mm-jchip{flex:1 1 0;justify-content:center;height:44px;padding:0 10px}
+  /* One row under the job that scrolls sideways when it does not fit.
+     Large text (A+) makes the two controls wider than a phone, and cutting
+     their words off with "..." hid what they said; scrolled, they keep
+     their full text at any size. A thin bar shows there is more. */
+  .mm-jcard-meta{order:3;flex:1 1 100%;gap:8px;padding:0 12px 10px;
+    flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+  .mm-jcard-meta::-webkit-scrollbar{height:4px}
+  .mm-jcard-meta::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .mm-jchip{flex:0 0 auto;height:44px;padding:0 14px}
   .mm-jchip-appt,.mm-jchip-stage{min-width:0}
-  .mm-jchip-stage .mm-jchip-text{flex:0 1 auto}
+  .mm-jchip-text{overflow:visible;text-overflow:clip}
+  .mm-jchip-stage .mm-jchip-text{flex:0 0 auto}
 }
 
 /* Next step and flags — colour means "how soon", nothing else. */
