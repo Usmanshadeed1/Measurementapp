@@ -76,6 +76,14 @@
 .mm-gt-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;
   font-size:0.82em;color:var(--text2)}
 .mm-gt-when.is-late{color:var(--danger-text);font-weight:700}
+/* The x on a date: small, beside it, and big enough to tap on a phone. */
+.mm-gt-when{display:inline-flex;align-items:center;gap:2px}
+.mm-gt-clrdate{display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;margin:-4px -4px -4px 0;padding:0;border:none;
+  border-radius:50%;background:none;color:var(--text2);font-size:1.05em;
+  line-height:1;cursor:pointer}
+.mm-gt-clrdate:hover{color:var(--danger-text);background:var(--card)}
+.mm-gt-clrdate:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .mm-gt-who{padding:2px 8px;border-radius:999px;background:var(--card);
   border:1px solid var(--border)}
 .mm-gt-status{padding:2px 8px;border-radius:999px;font-weight:700;font-size:0.92em}

@@ -316,8 +316,13 @@ window.MM = window.MM || {};
       '<div class="mm-gt-main">' +
         '<div class="mm-gt-title">' + U.esc(t.title || 'Untitled task') + '</div>' +
         '<div class="mm-gt-meta">' +
+          // The x clears the task's dates -- start and finish -- in one tap,
+          // making it an undated task that can be dragged into place.
           (when ? '<span class="mm-gt-when' + (late ? ' is-late' : '') + '">' +
-            U.esc(when) + (late ? ' · overdue' : '') + '</span>' : '') +
+            U.esc(when) + (late ? ' · overdue' : '') +
+            '<button type="button" class="mm-gt-clrdate" data-cleardate="' + i + '" ' +
+              'aria-label="Remove the dates from ' + U.esc(t.title || 'this task') + '">&times;</button>' +
+            '</span>' : '') +
           // Why this task has no date yet. Shown until it gets one, so a
           // blank date reads as "waiting" rather than "forgotten".
           (!when && t.after
@@ -891,6 +896,16 @@ window.MM = window.MM || {};
         var gone = tasks[i];
         tasks.splice(i, 1);
         save('task_removed', 'Removed task "' + (gone ? gone.title : '') + '"');
+      });
+    });
+
+    el.querySelectorAll('[data-cleardate]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = tasks[+b.getAttribute('data-cleardate')];
+        if (!t) return;
+        t.start = '';
+        t.end = '';
+        save('note', 'Removed the dates from "' + t.title + '"');
       });
     });
 
