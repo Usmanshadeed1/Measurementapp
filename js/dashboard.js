@@ -215,11 +215,13 @@ window.MM = window.MM || {};
       '<button type="button" class="mm-jchip mm-jchip-appt' + (w.date ? '' : ' is-empty') + '" ' +
           'data-appt="' + U.esc(o.id) + '" ' +
           'aria-label="Measurement for ' + U.esc(name) + ': ' + U.esc(when) + '">' +
-        CAL_ICON + '<span class="mm-jchip-text">' + U.esc(when) + '</span>' +
+        CAL_ICON + '<span class="mm-jchip-label" aria-hidden="true">Measurement</span>' +
+        '<span class="mm-jchip-text">' + U.esc(when) + '</span>' +
       '</button>' +
       '<button type="button" class="mm-jchip mm-jchip-stage" data-stagejob="' + U.esc(o.id) + '" ' +
           'aria-label="Stage for ' + U.esc(name) + ': ' + U.esc(stage) + '. Change">' +
         '<span class="mm-jchip-dot" aria-hidden="true"></span>' +
+        '<span class="mm-jchip-label" aria-hidden="true">Stage</span>' +
         '<span class="mm-jchip-text">' + U.esc(stage) + '</span>' +
         CARET_ICON +
       '</button>' +
